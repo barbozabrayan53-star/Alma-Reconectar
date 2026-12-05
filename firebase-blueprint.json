@@ -1,0 +1,352 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil público básico da cliente autenticada na plataforma Alma Reconectar (sem PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "UID do usuário no Firebase Auth.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Nome de exibição escolhido pela pessoa.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "description": "Papel do usuário na plataforma.",
+          "enum": ["client"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data/hora de criação (serverTimestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data/hora da última atualização (serverTimestamp)."
+        }
+      },
+      "required": ["uid", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "UserPrivateContact": {
+      "title": "UserPrivateContact",
+      "description": "Dados de contato privados (PII isolada) do usuário.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "E-mail privado para contato.",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "phone": {
+          "type": "string",
+          "description": "Telefone/WhatsApp opcional.",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "preferredContact": {
+          "type": "string",
+          "description": "Canal preferido para retorno.",
+          "enum": ["whatsapp", "email"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data/hora da atualização (serverTimestamp)."
+        }
+      },
+      "required": ["email", "preferredContact", "updatedAt"]
+    },
+    "JourneyRecord": {
+      "title": "JourneyRecord",
+      "description": "Registro salvo com consentimento explícito de uma Jornada Alma concluída.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID da cliente dona do registro.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recommendedTherapyId": {
+          "type": "string",
+          "description": "Identificador da terapia sugerida.",
+          "enum": ["mapa-astral", "quiromancia", "tarot-cigano", "campo-energetico"]
+        },
+        "recommendedTherapyTitle": {
+          "type": "string",
+          "description": "Título da terapia sugerida.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "desejo": {
+          "type": "string",
+          "description": "Escolha da etapa 1 da Jornada Alma.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "curiosidade": {
+          "type": "string",
+          "description": "Escolha da etapa 2 da Jornada Alma.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "vivencia": {
+          "type": "string",
+          "description": "Escolha da etapa 3 da Jornada Alma.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "personalReflection": {
+          "type": "string",
+          "description": "Anotação pessoal opcional da visitante.",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data/hora do salvamento (serverTimestamp)."
+        }
+      },
+      "required": [
+        "userId",
+        "recommendedTherapyId",
+        "recommendedTherapyTitle",
+        "desejo",
+        "curiosidade",
+        "vivencia",
+        "personalReflection",
+        "createdAt"
+      ]
+    },
+    "AppointmentRequest": {
+      "title": "AppointmentRequest",
+      "description": "Solicitação de atendimento, material digital ou acompanhamento registrada na base.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID da solicitante.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clientName": {
+          "type": "string",
+          "description": "Nome informado pela solicitante.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "therapyId": {
+          "type": "string",
+          "description": "Terapia de interesse.",
+          "enum": ["mapa-astral", "quiromancia", "tarot-cigano", "campo-energetico", "geral"]
+        },
+        "formatId": {
+          "type": "string",
+          "description": "Formato de atendimento, pacote do catálogo ou produto desejado.",
+          "enum": [
+            "tarot-completo",
+            "cigano-completo",
+            "combo-tarot-cigano",
+            "tarot-pocket",
+            "leitura-maos-basica",
+            "leitura-maos-completa",
+            "mapa-astral-revolucao",
+            "campo-alinhamento-chakras",
+            "pdf-completo",
+            "pdf-resumo",
+            "audios-explicativos",
+            "ligacao-video-30",
+            "ligacao-video-60",
+            "acompanhamento-semanal",
+            "acompanhamento-quinzenal",
+            "acompanhamento-mensal",
+            "duvida-geral"
+          ]
+        },
+        "notes": {
+          "type": "string",
+          "description": "Mensagem opcional sobre o momento atual.",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "description": "Estado da solicitação.",
+          "enum": ["pendente", "em_contato", "agendado", "concluido", "cancelado"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data/hora da criação (serverTimestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data/hora da atualização (serverTimestamp)."
+        }
+      },
+      "required": [
+        "userId",
+        "clientName",
+        "therapyId",
+        "formatId",
+        "notes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TherapyCatalogEntry": {
+      "title": "TherapyCatalogEntry",
+      "description": "Documento público de catálogo para terapias e configurações gerenciáveis.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Identificador da terapia.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Nome da terapia.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Subtítulo simbólico.",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Indica se a terapia está ativa para solicitação."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data/hora da última edição."
+        }
+      },
+      "required": ["id", "title", "subtitle", "active", "updatedAt"]
+    },
+    "PriceCatalogItem": {
+      "title": "PriceCatalogItem",
+      "description": "Item oficial do catálogo de preços da Alma Reconectar.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Identificador único do item no catálogo.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Nome do atendimento ou combo.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "description": "Categoria do atendimento.",
+          "enum": ["tarot-cigano", "quiromancia", "astrologia", "energia"]
+        },
+        "description": {
+          "type": "string",
+          "description": "Detalhes inclusos no atendimento.",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "priceFormatted": {
+          "type": "string",
+          "description": "Valor formatado em reais (ex: R$ 100,00).",
+          "minLength": 4,
+          "maxLength": 30
+        },
+        "priceCents": {
+          "type": "integer",
+          "description": "Valor em centavos para ordenação e cálculo."
+        },
+        "isComboPromo": {
+          "type": "boolean",
+          "description": "Indica se é um combo promocional em destaque."
+        },
+        "therapyId": {
+          "type": "string",
+          "description": "Terapia associada.",
+          "enum": ["mapa-astral", "quiromancia", "tarot-cigano", "campo-energetico"]
+        },
+        "sortOrder": {
+          "type": "integer",
+          "description": "Ordem de exibição no catálogo."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Se o item está visível no catálogo."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data/hora da atualização (serverTimestamp)."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "category",
+        "description",
+        "priceFormatted",
+        "priceCents",
+        "isComboPromo",
+        "therapyId",
+        "sortOrder",
+        "active",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Perfis básicos dos clientes autenticados."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateContact" },
+      "description": "Dados de contato privados (PII isolada) acessíveis apenas pela titular ou administração."
+    },
+    "/users/{userId}/journeys/{journeyId}": {
+      "schema": { "$ref": "#/entities/JourneyRecord" },
+      "description": "Histórico privado de Jornadas Alma salvas mediante consentimento da usuária."
+    },
+    "/appointmentRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/AppointmentRequest" },
+      "description": "Solicitações de atendimento e materiais digitais enviadas pelas clientes."
+    },
+    "/therapiesCatalog/{therapyId}": {
+      "schema": { "$ref": "#/entities/TherapyCatalogEntry" },
+      "description": "Catálogo público das terapias holísticas gerenciado pela administradora."
+    },
+    "/priceCatalog/{itemId}": {
+      "schema": { "$ref": "#/entities/PriceCatalogItem" },
+      "description": "Catálogo público de preços e combos promocionais gerenciado pela administradora."
+    }
+  }
+}

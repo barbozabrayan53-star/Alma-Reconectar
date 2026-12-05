@@ -1,0 +1,6 @@
+{
+  "name": "Alma Reconectar",
+  "description": "Espaço de acolhimento, autoconhecimento e terapias holísticas com Aline Mirelle. Mapa Astral, Quiromancia Védica, Tarot e Baralho Cigano e Leitura do Campo Energético.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,361 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Hardened Global Primitives
+    // -------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() && request.auth.token.email == 'thamirisbarboza35@gmail.com' && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints (Synchronized with firebase-blueprint.json)
+    // -------------------------------------------------------------------------
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.role is string && data.role in ['client']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateContact(data) {
+      return data.keys().hasAll(['email', 'preferredContact', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'phone', 'preferredContact', 'updatedAt'])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 30))
+        && data.preferredContact is string && data.preferredContact in ['whatsapp', 'email']
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJourneyRecord(data) {
+      return data.keys().hasAll([
+          'userId',
+          'recommendedTherapyId',
+          'recommendedTherapyTitle',
+          'desejo',
+          'curiosidade',
+          'vivencia',
+          'personalReflection',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'recommendedTherapyId',
+          'recommendedTherapyTitle',
+          'desejo',
+          'curiosidade',
+          'vivencia',
+          'personalReflection',
+          'createdAt'
+        ])
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.recommendedTherapyId is string
+        && data.recommendedTherapyId in ['mapa-astral', 'quiromancia', 'tarot-cigano', 'campo-energetico']
+        && data.recommendedTherapyTitle is string
+        && data.recommendedTherapyTitle.size() >= 2 && data.recommendedTherapyTitle.size() <= 120
+        && data.desejo is string && data.desejo.size() >= 1 && data.desejo.size() <= 80
+        && data.curiosidade is string && data.curiosidade.size() >= 1 && data.curiosidade.size() <= 80
+        && data.vivencia is string && data.vivencia.size() >= 1 && data.vivencia.size() <= 80
+        && data.personalReflection is string && data.personalReflection.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAppointmentRequest(data) {
+      return data.keys().hasAll([
+          'userId',
+          'clientName',
+          'therapyId',
+          'formatId',
+          'notes',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'clientName',
+          'therapyId',
+          'formatId',
+          'notes',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 100
+        && data.therapyId is string
+        && data.therapyId in ['mapa-astral', 'quiromancia', 'tarot-cigano', 'campo-energetico', 'geral']
+        && data.formatId is string
+        && data.formatId in [
+          'tarot-completo',
+          'cigano-completo',
+          'combo-tarot-cigano',
+          'tarot-pocket',
+          'leitura-maos-basica',
+          'leitura-maos-completa',
+          'mapa-astral-revolucao',
+          'campo-alinhamento-chakras',
+          'pdf-completo',
+          'pdf-resumo',
+          'audios-explicativos',
+          'ligacao-video-30',
+          'ligacao-video-60',
+          'acompanhamento-semanal',
+          'acompanhamento-quinzenal',
+          'acompanhamento-mensal',
+          'duvida-geral'
+        ]
+        && data.notes is string && data.notes.size() <= 1000
+        && data.status is string
+        && data.status in ['pendente', 'em_contato', 'agendado', 'concluido', 'cancelado']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTherapyCatalogEntry(data) {
+      return data.keys().hasAll(['id', 'title', 'subtitle', 'active', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'title', 'subtitle', 'active', 'updatedAt'])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 64
+        && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.subtitle is string && data.subtitle.size() >= 2 && data.subtitle.size() <= 160
+        && data.active is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPriceCatalogItem(data) {
+      return data.keys().hasAll([
+          'id',
+          'title',
+          'category',
+          'description',
+          'priceFormatted',
+          'priceCents',
+          'isComboPromo',
+          'therapyId',
+          'sortOrder',
+          'active',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'title',
+          'category',
+          'description',
+          'priceFormatted',
+          'priceCents',
+          'isComboPromo',
+          'therapyId',
+          'sortOrder',
+          'active',
+          'updatedAt'
+        ])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 64
+        && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.category is string && data.category in ['tarot-cigano', 'quiromancia', 'astrologia', 'energia']
+        && data.description is string && data.description.size() >= 2 && data.description.size() <= 240
+        && data.priceFormatted is string && data.priceFormatted.size() >= 4 && data.priceFormatted.size() <= 30
+        && data.priceCents is int && data.priceCents >= 0 && data.priceCents <= 10000000
+        && data.isComboPromo is bool
+        && data.therapyId is string && data.therapyId in ['mapa-astral', 'quiromancia', 'tarot-cigano', 'campo-energetico']
+        && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000
+        && data.active is bool
+        && data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collections
+    // -------------------------------------------------------------------------
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isOwner(adminId);
+      allow list, write: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isBootstrappedAdmin();
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().role == 'client'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isValidUserProfile(incoming())
+        && (isOwner(userId) || isAdmin())
+        && incoming().uid == existing().uid
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+
+      allow delete: if false;
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && docId == 'contact' && (isOwner(userId) || isAdmin());
+        allow list: if false;
+
+        allow create: if isValidId(userId)
+          && isValidId(docId)
+          && docId == 'contact'
+          && isOwner(userId)
+          && isValidUserPrivateContact(incoming())
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isValidId(userId)
+          && isValidId(docId)
+          && docId == 'contact'
+          && isValidUserPrivateContact(incoming())
+          && (isOwner(userId) || isAdmin())
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'preferredContact', 'updatedAt'])
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+
+        allow delete: if false;
+      }
+
+      match /journeys/{journeyId} {
+        allow get: if isValidId(userId) && isValidId(journeyId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && ((isSignedIn() && request.auth.uid == userId && resource.data.userId == request.auth.uid) || isBootstrappedAdmin());
+
+        allow create: if isValidId(userId)
+          && isValidId(journeyId)
+          && isOwner(userId)
+          && isValidJourneyRecord(incoming())
+          && incoming().userId == request.auth.uid
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if false;
+
+        allow delete: if isValidId(userId) && isValidId(journeyId) && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    match /appointmentRequests/{requestId} {
+      allow get: if isValidId(requestId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isBootstrappedAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if isValidId(requestId)
+        && isSignedIn()
+        && isValidAppointmentRequest(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'pendente'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update: if isValidId(requestId)
+        && isSignedIn()
+        && isValidAppointmentRequest(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt'])) ||
+          (
+            existing().userId == request.auth.uid
+            && !(existing().status in ['concluido', 'cancelado'])
+            && incoming().status == 'cancelado'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    match /therapiesCatalog/{therapyId} {
+      allow get: if isValidId(therapyId);
+      allow list: if true;
+
+      allow create: if isValidId(therapyId)
+        && isAdmin()
+        && isValidTherapyCatalogEntry(incoming())
+        && incoming().id == therapyId
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(therapyId)
+        && isAdmin()
+        && isValidTherapyCatalogEntry(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subtitle', 'active', 'updatedAt']);
+
+      allow delete: if isValidId(therapyId) && isAdmin();
+    }
+
+    match /priceCatalog/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if true;
+
+      allow create: if isValidId(itemId)
+        && isAdmin()
+        && isValidPriceCatalogItem(incoming())
+        && incoming().id == itemId
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(itemId)
+        && isAdmin()
+        && isValidPriceCatalogItem(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'category',
+          'description',
+          'priceFormatted',
+          'priceCents',
+          'isComboPromo',
+          'therapyId',
+          'sortOrder',
+          'active',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+  }
+}
